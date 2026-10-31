@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-black select-none">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>π (Pi) - Editorial Poster 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cormorant Garamond & Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Cormorant Garamond', serif;
+      overflow: hidden;
+    }
+
+    /* Escenario 3D */
+    .perspective-stage {
+      perspective: 1000px;
+      perspective-origin: 50% 50%;
+    }
+
+    /* Contenedor del póster en 3D */
+    .poster-3d-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.1s ease-out;
+    }
+
+    /* Respiración suave en escala (Ease) */
+    .breathing-motion {
+      animation: breatheScale 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+    }
+
+    @keyframes breatheScale {
+      0% { transform: scale3d(0.96, 0.96, 1); }
+      50% { transform: scale3d(1.03, 1.03, 1.08); }
+      100% { transform: scale3d(0.98, 0.98, 0.97); }
+    }
+
+    /* Giro completo de 360° al hacer clic */
+    .spinning-360 {
+      animation: spin360 1.4s cubic-bezier(0.15, 0.85, 0.35, 1) forwards !important;
+    }
+
+    @keyframes spin360 {
+      0% { transform: rotateY(0deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.12); }
+      100% { transform: rotateY(360deg) scale(1); }
+    }
+
+    /* Capas de Profundidad */
+    .layer-depth-1 { transform: translateZ(-80px) scale(1.1); }
+    .layer-depth-2 { transform: translateZ(-30px); }
+    .layer-depth-3 { transform: translateZ(40px); }
+    .layer-depth-4 { transform: translateZ(90px); }
+    .layer-depth-5 { transform: translateZ(130px); }
+
+    /* Aura Neón Verde */
+    .green-halo {
+      background: radial-gradient(circle, rgba(74, 222, 128, 0.45) 0%, rgba(16, 185, 129, 0.25) 35%, rgba(6, 182, 212, 0.1) 60%, rgba(0, 0, 0, 0) 80%);
+      filter: blur(28px);
+    }
+
+    /* Textura CRT y Grano Analógico */
+    .crt-overlay {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+
+    .grain-bg {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.06'/%3E%3C/svg%3E");
+    }
+
+    /* Resplandor del Símbolo Pi */
+    .pi-symbol-svg {
+      filter: drop-shadow(0 0 12px rgba(187, 247, 208, 0.9))
+              drop-shadow(0 0 25px rgba(52, 211, 153, 0.6))
+              drop-shadow(0 0 45px rgba(16, 185, 129, 0.3));
+    }
+
+    .layer-transition {
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="w-full h-screen flex items-center justify-center bg-black text-white relative overflow-hidden font-serif">
+
+  <!-- Efectos de Fondo: Líneas CRT y Grano -->
+  <div class="fixed inset-0 crt-overlay z-40"></div>
+  <div class="fixed inset-0 grain-bg z-30 pointer-events-none"></div>
+
+  <!-- Lluvia Digital de Dígitos Pi de Fondo -->
+  <canvas id="piCanvas" class="fixed inset-0 z-0 opacity-25 pointer-events-none"></canvas>
+
+  <!-- Escenario Principal del Póster -->
+  <main class="relative w-full h-full flex items-center justify-center p-4 perspective-stage z-10">
+    
+    <!-- Envoltorio de Escala/Respiración -->
+    <div class="breathing-motion w-full max-w-[340px] sm:max-w-[420px] md:max-w-[450px] aspect-[2/3] cursor-pointer">
+      
+      <!-- Tarjeta 3D Interactiva -->
+      <div id="posterCard" class="poster-3d-card relative w-full h-full rounded-lg bg-black border border-zinc-900 shadow-2xl shadow-emerald-950/20 overflow-hidden group">
+        
+        <!-- CAPA 0: Fondo de Dígitos -->
+        <div id="layer0" class="absolute inset-0 layer-depth-1 flex items-center justify-center pointer-events-none layer-transition">
+          <div class="w-full h-full p-8 font-mono text-[10px] sm:text-xs text-emerald-900/30 leading-relaxed overflow-hidden break-all select-none">
+            3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446095505822317253594081284811174502841027019385211055596446229489549303819644288109756659334461284756482337867831652712019091456485669234603486104543266482133936072602491412737245870066063155881748815209209628292540917153643678925903600113305305488204665213841469519415116094330572703657595919530921861173819326117931051185480744623799627495673518857527248912279381830119491298336733624406566430860213949463952247371907021798609437027705392171762931767523846748184676694051320005681271452635608277857713427577896091736371787214684409012249534301465495853710507922796892589235420199561121290219608640344181598136297747713099605187072113499999983729780499510597317328160963185950244594553469083026425223082533446850352619311881710100031378387528865875332083814206171776691473035982534904287554687311595628638823537875937519577818577805321712268066130019278766111959092164201989
+          </div>
+        </div>
+
+        <!-- CAPA 1: Aura Neón Verde + Espiral de Fibonacci -->
+        <div id="layer1" class="absolute inset-0 flex items-center justify-center layer-depth-2 pointer-events-none layer-transition">
+          <div class="w-64 h-64 sm:w-80 sm:h-80 rounded-full green-halo opacity-90 group-hover:opacity-100 transition-opacity duration-500"></div>
+          <svg class="absolute w-72 h-72 opacity-15 stroke-emerald-400 fill-none" viewBox="0 0 100 100">
+            <path d="M 50,50 A 1,1 0 0,1 50,51 A 2,2 0 0,1 48,50 A 4,4 0 0,1 50,46 A 8,8 0 0,1 58,50 A 16,16 0 0,1 50,66 A 32,32 0 0,1 18,50 A 64,64 0 0,1 50,-14" stroke-width="0.3" stroke-dasharray="1 1"/>
+          </svg>
+        </div>
+
+        <!-- CAPA 2: Símbolo Pi Vectorial (π) -->
+        <div id="layer2" class="absolute inset-0 flex items-center justify-center layer-depth-3 pointer-events-none layer-transition">
+          <div class="relative flex items-center justify-center">
+            <div class="absolute w-48 h-48 sm:w-60 sm:h-60 rounded-full border border-emerald-300/30 blur-[2px] animate-pulse"></div>
+            <svg class="w-44 h-44 sm:w-56 sm:h-56 pi-symbol-svg transition-transform duration-300 transform group-hover:scale-105" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M35 52 C50 48, 140 48, 165 52 C155 68, 142 70, 138 72 C135 90, 138 125, 148 145 C152 153, 160 156, 168 155 C162 165, 136 165, 128 152 C120 135, 118 95, 118 72 C102 72, 82 72, 72 72 C66 90, 60 120, 52 138 C45 154, 32 162, 22 155 C32 150, 42 135, 48 115 C56 85, 58 68, 35 52 Z" 
+                    fill="#050806" stroke="#a7f3d0" stroke-width="5" stroke-linejoin="round" />
+              <path d="M38 55 C52 51, 138 51, 162 55 C152 68, 140 70, 136 72 C133 90, 136 125, 145 143 C148 149, 156 152, 163 152 C157 160, 136 160, 129 150 C122 134, 120 95, 120 72 C104 72, 84 72, 74 72 C68 90, 62 120, 54 136 C47 150, 35 157, 26 151 C34 147, 43 133, 49 114 C57 85, 59 68, 38 55 Z" 
+                    fill="#000000" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- CAPA 3: Tipografía Editorial del Póster -->
+        <div id="layer3" class="absolute inset-0 flex flex-col justify-between p-6 sm:p-8 layer-depth-4 pointer-events-none layer-transition text-center">
+          <div class="pt-2">
+            <p class="font-mono text-[9px] sm:text-[10px] tracking-[0.3em] text-zinc-500 uppercase">A film by Darren Aronofsky</p>
+          </div>
+          <div class="pb-4 flex flex-col items-center gap-2">
+            <p class="text-red-600 italic font-serif text-lg sm:text-xl md:text-2xl tracking-widest font-normal drop-shadow-[0_2px_8px_rgba(220,38,38,0.5)]">
+              faith in chaos
+            </p>
+            <div class="mt-1 space-y-1">
+              <h2 class="text-xs sm:text-sm tracking-[0.25em] font-light text-zinc-200 uppercase font-serif">A Film By</h2>
+              <h1 class="text-sm sm:text-base tracking-[0.3em] font-semibold text-white uppercase font-serif">Darren Aronofsky</h1>
+            </div>
+            <div class="mt-3 pt-3 border-t border-zinc-800/80 w-3/4 flex justify-between items-center text-[8px] font-mono text-zinc-600 tracking-wider uppercase">
+              <span>Sundance 1998</span>
+              <span>•</span>
+              <span>214-Digit Key</span>
+              <span>•</span>
+              <span>3.14159</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAPA 4: Brillo Reflejo en Superficie -->
+        <div id="layer4" class="absolute inset-0 layer-depth-5 pointer-events-none bg-gradient-to-tr from-transparent via-white/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const posterCard = document.getElementById('posterCard');
+      const layers = [
+        document.getElementById('layer0'),
+        document.getElementById('layer1'),
+        document.getElementById('layer2'),
+        document.getElementById('layer3'),
+        document.getElementById('layer4')
+      ];
+
+      let isSpinning = false;
+      let mouseX = 0, mouseY = 0;
+      let currentTiltX = 0, currentTiltY = 0;
+      let targetTiltX = 0, targetTiltY = 0;
+
+      // Inclinación Paralaje 3D con Mouse
+      window.addEventListener('mousemove', (e) => {
+        const { innerWidth, innerHeight } = window;
+        mouseX = (e.clientX / innerWidth) * 2 - 1;
+        mouseY = (e.clientY / innerHeight) * 2 - 1;
+
+        targetTiltX = -mouseY * 22;
+        targetTiltY = mouseX * 22;
+      });
+
+      // Compatibilidad con Pantallas Táctiles
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          const touch = e.touches[0];
+          const { innerWidth, innerHeight } = window;
+          mouseX = (touch.clientX / innerWidth) * 2 - 1;
+          mouseY = (touch.clientY / innerHeight) * 2 - 1;
+
+          targetTiltX = -mouseY * 20;
+          targetTiltY = mouseX * 20;
+        }
+      }, { passive: true });
+
+      // Bucle de Animación Suave (LERP)
+      function animate() {
+        if (!isSpinning) {
+          currentTiltX += (targetTiltX - currentTiltX) * 0.08;
+          currentTiltY += (targetTiltY - currentTiltY) * 0.08;
+
+          posterCard.style.transform = `rotateX(${currentTiltX.toFixed(2)}deg) rotateY(${currentTiltY.toFixed(2)}deg)`;
+
+          const zOffsets = [-60, -25, 30, 75, 110];
+          layers.forEach((layer, index) => {
+            if (layer) {
+              const shiftX = currentTiltY * (index + 1) * 0.45;
+              const shiftY = -currentTiltX * (index + 1) * 0.45;
+              layer.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px, ${zOffsets[index]}px)`;
+            }
+          });
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // Giro 360° al hacer clic
+      posterCard.addEventListener('click', () => {
+        if (isSpinning) return;
+        isSpinning = true;
+
+        posterCard.style.transform = '';
+        posterCard.classList.add('spinning-360');
+
+        setTimeout(() => {
+          posterCard.classList.remove('spinning-360');
+          isSpinning = false;
+        }, 1400);
+      });
+
+      // Lluvia de Números Pi en Canvas de Fondo
+      const canvas = document.getElementById('piCanvas');
+      const ctx = canvas.getContext('2d');
+      const piDigits = "3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679";
+      
+      let width, height, columns, drops;
+
+      function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        columns = Math.floor(width / 14);
+        drops = Array(columns).fill(1).map(() => Math.random() * -50);
+      }
+
+      function drawMatrix() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+        ctx.font = '12px Space Mono, monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+          const char = piDigits[Math.floor(Math.random() * piDigits.length)];
+          const x = i * 16;
+          const y = drops[i] * 16;
+
+          ctx.fillText(char, x, y);
+
+          if (y > height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      setInterval(drawMatrix, 45);
+
+      animate();
+    });
+  </script>
+</body>
+</html>
