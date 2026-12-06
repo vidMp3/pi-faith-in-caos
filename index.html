@@ -17,7 +17,40 @@
       color: #ffffff;
       font-family: 'Cormorant Garamond', serif;
       overflow: hidden;
+      touch-action: none;
     }
+
+    /* Cursor custom: se oculta el del sistema */
+    body, body * { cursor: none !important; }
+    @media (hover: none) { #cursorDot, #cursorFollower { display: none; } }
+
+    #cursorDot, #cursorFollower {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 60;
+      border-radius: 50%;
+      will-change: transform;
+      opacity: 0;
+      transition: opacity 0.3s;  /* solo la opacidad; el movimiento va en el loop */
+    }
+    #cursorDot {
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      background: #a7f3d0;
+      box-shadow: 0 0 8px rgba(167, 243, 208, 0.9);
+    }
+    #cursorFollower {
+      width: 40px;
+      height: 40px;
+      margin: -20px 0 0 -20px;
+      border: 1px solid rgba(220, 38, 38, 0.8);
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.35);
+    }
+    body.cursor-on #cursorDot,
+    body.cursor-on #cursorFollower { opacity: 1; }
 
     /* Escenario 3D */
     .perspective-stage {
@@ -29,7 +62,7 @@
     .poster-3d-card {
       transform-style: preserve-3d;
       will-change: transform;
-      transition: transform 0.1s ease-out;
+      /* Sin transition: la interpolación la hace el loop de JS */
     }
 
     /* Respiración suave en escala (Ease) */
@@ -85,12 +118,17 @@
               drop-shadow(0 0 45px rgba(16, 185, 129, 0.3));
     }
 
+    /* Las capas se mueven solo con transform desde el loop (sin transition que lo pelee) */
     .layer-transition {
-      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      will-change: transform;
     }
   </style>
 </head>
 <body class="w-full h-screen flex items-center justify-center bg-black text-white relative overflow-hidden font-serif">
+
+  <!-- Cursor custom: el punto va exacto al mouse, el círculo lo sigue con interpolación -->
+  <div id="cursorDot"></div>
+  <div id="cursorFollower"></div>
 
   <!-- Efectos de Fondo: Líneas CRT y Grano -->
   <div class="fixed inset-0 crt-overlay z-40"></div>
@@ -170,59 +208,85 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const posterCard = document.getElementById('posterCard');
-      const layers = [
-        document.getElementById('layer0'),
-        document.getElementById('layer1'),
-        document.getElementById('layer2'),
-        document.getElementById('layer3'),
-        document.getElementById('layer4')
+      const cursorDot = document.getElementById('cursorDot');
+      const cursorFollower = document.getElementById('cursorFollower');
+
+      // map(): convierte un valor de un rango a otro
+      function map(valor, inMin, inMax, outMin, outMax) {
+        const t = (valor - inMin) / (inMax - inMin);
+        return outMin + t * (outMax - outMin);
+      }
+
+      // ── Tabla de capas ─────────────────────────────────────────────
+      // range: cuántos px se mueve con el mouse (más = se siente más cerca; negativo = al revés)
+      // cof:   qué fracción de lo que falta recorre en cada frame (distinto = llegan a destiempo)
+      // rot:   grados que rota con el mouse (0 = no rota)
+      const LAYERS = [
+        { el: document.getElementById('layer0'), z: -60, scale: 1.1, range: -12, cof: 0.04, rot: 0  }, // dígitos: lejos y al revés
+        { el: document.getElementById('layer1'), z: -25, scale: 1,   range: 14,  cof: 0.06, rot: 14 }, // aura + espiral: además rota
+        { el: document.getElementById('layer2'), z: 30,  scale: 1,   range: 26,  cof: 0.09, rot: 0  }, // símbolo π
+        { el: document.getElementById('layer3'), z: 75,  scale: 1,   range: 38,  cof: 0.12, rot: 0  }, // tipografía
+        { el: document.getElementById('layer4'), z: 110, scale: 1,   range: 50,  cof: 0.16, rot: 0  }  // brillo: lo más cerca
       ];
+      LAYERS.forEach((layer) => { layer.x = 0; layer.y = 0; layer.r = 0; });
+
+      const TILT = 22;          // grados máximos que se inclina el póster
+      const TILT_COF = 0.08;
+      const FOLLOWER_COF = 0.15;
 
       let isSpinning = false;
-      let mouseX = 0, mouseY = 0;
+
+      // Leer en el evento: solo se guardan datos
+      const pointerData = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      const normalizedPointer = { x: 0, y: 0 };
+      const follower = { x: pointerData.x, y: pointerData.y, scale: 1 };
+      let hoveringPoster = false;
       let currentTiltX = 0, currentTiltY = 0;
-      let targetTiltX = 0, targetTiltY = 0;
 
-      // Inclinación Paralaje 3D con Mouse
-      window.addEventListener('mousemove', (e) => {
-        const { innerWidth, innerHeight } = window;
-        mouseX = (e.clientX / innerWidth) * 2 - 1;
-        mouseY = (e.clientY / innerHeight) * 2 - 1;
-
-        targetTiltX = -mouseY * 22;
-        targetTiltY = mouseX * 22;
+      window.addEventListener('pointermove', (e) => {
+        pointerData.x = e.clientX;
+        pointerData.y = e.clientY;
+        // Normalizado: -1 a 1, centro en 0, +1 arriba
+        normalizedPointer.x = (pointerData.x / window.innerWidth) * 2 - 1;
+        normalizedPointer.y = -(pointerData.y / window.innerHeight) * 2 + 1;
+        document.body.classList.toggle('cursor-on', e.pointerType === 'mouse');
       });
+      document.documentElement.addEventListener('pointerleave', () => document.body.classList.remove('cursor-on'));
+      posterCard.addEventListener('pointerenter', () => { hoveringPoster = true; });
+      posterCard.addEventListener('pointerleave', () => { hoveringPoster = false; });
 
-      // Compatibilidad con Pantallas Táctiles
-      window.addEventListener('touchmove', (e) => {
-        if (e.touches.length > 0) {
-          const touch = e.touches[0];
-          const { innerWidth, innerHeight } = window;
-          mouseX = (touch.clientX / innerWidth) * 2 - 1;
-          mouseY = (touch.clientY / innerHeight) * 2 - 1;
-
-          targetTiltX = -mouseY * 20;
-          targetTiltY = mouseX * 20;
-        }
-      }, { passive: true });
-
-      // Bucle de Animación Suave (LERP)
+      // Animar en el loop: mapear + suavizar + dibujar, una vez por frame
       function animate() {
+        // Cursor: el punto va exacto; el círculo lo sigue con interpolación y crece sobre el póster
+        cursorDot.style.transform = `translate3d(${pointerData.x}px, ${pointerData.y}px, 0)`;
+        follower.x += (pointerData.x - follower.x) * FOLLOWER_COF;
+        follower.y += (pointerData.y - follower.y) * FOLLOWER_COF;
+        follower.scale += ((hoveringPoster ? 1.8 : 1) - follower.scale) * FOLLOWER_COF;
+        cursorFollower.style.transform =
+          `translate3d(${follower.x.toFixed(1)}px, ${follower.y.toFixed(1)}px, 0) scale(${follower.scale.toFixed(3)})`;
+
         if (!isSpinning) {
-          currentTiltX += (targetTiltX - currentTiltX) * 0.08;
-          currentTiltY += (targetTiltY - currentTiltY) * 0.08;
-
+          // Póster completo: se inclina hacia el mouse
+          const targetTiltX = map(normalizedPointer.y, -1, 1, -TILT, TILT);
+          const targetTiltY = map(normalizedPointer.x, -1, 1, -TILT, TILT);
+          currentTiltX += (targetTiltX - currentTiltX) * TILT_COF;
+          currentTiltY += (targetTiltY - currentTiltY) * TILT_COF;
           posterCard.style.transform = `rotateX(${currentTiltX.toFixed(2)}deg) rotateY(${currentTiltY.toFixed(2)}deg)`;
-
-          const zOffsets = [-60, -25, 30, 75, 110];
-          layers.forEach((layer, index) => {
-            if (layer) {
-              const shiftX = currentTiltY * (index + 1) * 0.45;
-              const shiftY = -currentTiltX * (index + 1) * 0.45;
-              layer.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px, ${zOffsets[index]}px)`;
-            }
-          });
         }
+
+        // Capas: cada una con su rango, su rotación y su propio cof (overlap)
+        LAYERS.forEach((layer) => {
+          if (!layer.el) return;
+          const targetX = map(normalizedPointer.x, -1, 1, -layer.range, layer.range);
+          const targetY = map(normalizedPointer.y, -1, 1, layer.range, -layer.range); // en pantalla, y crece hacia abajo
+          const targetR = map(normalizedPointer.x, -1, 1, -layer.rot, layer.rot);
+          layer.x += (targetX - layer.x) * layer.cof;
+          layer.y += (targetY - layer.y) * layer.cof;
+          layer.r += (targetR - layer.r) * layer.cof;
+          layer.el.style.transform =
+            `translate3d(${layer.x.toFixed(1)}px, ${layer.y.toFixed(1)}px, ${layer.z}px) rotate(${layer.r.toFixed(2)}deg) scale(${layer.scale})`;
+        });
+
         requestAnimationFrame(animate);
       }
 
